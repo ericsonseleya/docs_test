@@ -11,10 +11,10 @@ flowchart TB
     DataCache --> Tab2[Top Deal Makers]
     DataCache --> Tab3[Connection Pathfinder]
     
-    style DataCache fill:#e1f5ff
-    style Tab1 fill:#fff4e6
-    style Tab2 fill:#e8f5e9
-    style Tab3 fill:#f3e5f5
+    style DataCache fill:#4fc3f7
+    style Tab1 fill:#ffb74d
+    style Tab2 fill:#81c784
+    style Tab3 fill:#ba68c8
 ```
 
 ---
@@ -39,8 +39,8 @@ flowchart TD
     
     Display1 --> Export1[Export to CSV]
     
-    style Start1 fill:#fff4e6
-    style Display1 fill:#4caf50,color:#fff
+    style Start1 fill:#ffb74d
+    style Display1 fill:#2e7d32,color:#fff
 ```
 
 **Key Metrics:**
@@ -58,11 +58,9 @@ flowchart TD
 flowchart TD
     Start2([Top Deal Makers]) --> BuildGraph[Build Connection Graph]
     
-    BuildGraph --> Step1[1. Filter Deals<br/>After 2015-01-01]
-    Step1 --> Step2[2. Find PJT Advisors<br/>on Deals]
-    Step2 --> Step3[3. Match Persons<br/>to Deal Companies]
-    
-    Step3 --> Validate{Person Active<br/>During Deal?}
+    BuildGraph --> Step1[1. Find PJT Advisors<br/>on ALL Deals]
+    Step1 --> Step2[2. Match Persons<br/>to Deal Companies]
+    Step2 --> Validate{Person Active<br/>During Deal?}
     Validate -->|Yes| AddPerson[Add to Deal Persons]
     Validate -->|No| Skip[Skip Person]
     
@@ -75,12 +73,13 @@ flowchart TD
     Action -->|Click Find Connection| GoToTab3[Navigate to<br/>Connection Pathfinder]
     Action -->|Export| Export2[Export to CSV]
     
-    style Start2 fill:#e8f5e9
-    style Display2 fill:#4caf50,color:#fff
-    style GoToTab3 fill:#f3e5f5
+    style Start2 fill:#81c784
+    style Display2 fill:#2e7d32,color:#fff
+    style GoToTab3 fill:#ba68c8
 ```
 
 **Key Logic:**
+- **No Date Filter**: Includes ALL PJT deals (no 2015 filter)
 - **Deal Matching**: Person must be active at target/acquiror company during deal announcement
 - **Active Check**: `position_start_date <= deal_date <= position_end_date`
 - **Metrics**: Count of deals, sum of deal values, count of unique companies
@@ -124,8 +123,8 @@ flowchart TD
     
     CacheBase --> UseCache
     
-    style Start3 fill:#f3e5f5
-    style CacheBase fill:#e1f5ff
+    style Start3 fill:#ba68c8
+    style CacheBase fill:#4fc3f7
 ```
 
 ### 3.2 Graph Expansion & Pathfinding
@@ -150,10 +149,11 @@ flowchart TD
     SkipEdge --> CacheExpanded
     
     CacheExpanded --> UseDirect
-    UseDirect --> FindPaths[Find All Paths<br/>Using NetworkX]
+    UseDirect --> FilterDeals2[Filter to Deals<br/>After 2015-01-01]
+    FilterDeals2 --> FindPaths[Find All Paths<br/>Using NetworkX]
     
-    style BaseGraph fill:#e1f5ff
-    style CacheExpanded fill:#e1f5ff
+    style BaseGraph fill:#4fc3f7
+    style CacheExpanded fill:#4fc3f7
 ```
 
 ### 3.3 Path Validation & Selection
@@ -187,10 +187,10 @@ flowchart TD
     
     DisplayPath --> ShowSteps[Show Each Step:<br/>- Node Name<br/>- Connection Detail<br/>- Time Periods<br/>- Deal Dates]
     
-    style Accept fill:#4caf50,color:#fff
-    style Reject1 fill:#f44336,color:#fff
-    style Reject2 fill:#f44336,color:#fff
-    style DisplayPath fill:#4caf50,color:#fff
+    style Accept fill:#2e7d32,color:#fff
+    style Reject1 fill:#c62828,color:#fff
+    style Reject2 fill:#c62828,color:#fff
+    style DisplayPath fill:#2e7d32,color:#fff
 ```
 
 ### 3.4 Validation Rules Detail
@@ -217,10 +217,10 @@ flowchart LR
         Check2 -->|No| Invalid2[❌ Invalid]
     end
     
-    style Valid1 fill:#4caf50,color:#fff
-    style Invalid1 fill:#f44336,color:#fff
-    style Valid2 fill:#4caf50,color:#fff
-    style Invalid2 fill:#f44336,color:#fff
+    style Valid1 fill:#2e7d32,color:#fff
+    style Invalid1 fill:#c62828,color:#fff
+    style Valid2 fill:#2e7d32,color:#fff
+    style Invalid2 fill:#c62828,color:#fff
 ```
 
 ---
@@ -253,9 +253,9 @@ flowchart LR
     
     Tab2 -.->|Click Find Connection| Tab3
     
-    style DB fill:#ff9800
-    style Cache fill:#e1f5ff
-    style Graph fill:#e1f5ff
+    style DB fill:#ef6c00
+    style Cache fill:#4fc3f7
+    style Graph fill:#4fc3f7
 ```
 
 ---
@@ -267,16 +267,16 @@ flowchart TD
     Opt1[Caching Strategy] --> Cache1[Base Graph Cache:<br/>Shared Across Searches]
     Opt1 --> Cache2[Expanded Graph Cache:<br/>Per-Person Cache]
     
-    Opt2[Graph Building] --> Build1[Only Include Deals<br/>After 2015]
+    Opt2[Graph Building] --> Build1[Filter Deals After 2015<br/>(Pathfinder Only)]
     Opt2 --> Build2[Only Overlap Check<br/>for Edges]
     Opt2 --> Build3[Skip Companies with<br/>>50 Persons]
     
     Opt3[Validation] --> Val1[Early Rejection:<br/>Invalid Deal Director]
     Opt3 --> Val2[Early Rejection:<br/>No Overlap]
     
-    style Opt1 fill:#2196f3,color:#fff
-    style Opt2 fill:#2196f3,color:#fff
-    style Opt3 fill:#2196f3,color:#fff
+    style Opt1 fill:#1565c0,color:#fff
+    style Opt2 fill:#1565c0,color:#fff
+    style Opt3 fill:#1565c0,color:#fff
 ```
 
 ---
@@ -292,13 +292,16 @@ flowchart TD
 - **Algorithm**: Graph-based deal matching with temporal validation
 - **Complexity**: O(d × p) where d = deals, p = persons per deal
 - **Data Source**: `df_deals`, `df_history`, `df_fees`
+- **Note**: Includes ALL PJT deals (no date filter)
 
 ### Connection Pathfinder
 - **Algorithm**: 
-  1. NetworkX shortest path (BFS)
-  2. Post-processing validation (temporal overlap)
+  1. Filter deals to after 2015-01-01
+  2. NetworkX shortest path (BFS)
+  3. Post-processing validation (temporal overlap)
 - **Complexity**: O(V + E) for pathfinding + O(p²) for validation where p = path length
 - **Data Source**: All tables combined into graph structure
+- **Note**: Only includes deals announced after 2015-01-01
 
 ### Validation Rules
 1. **Deal Connection**: Director must be active at deal company during deal announcement
